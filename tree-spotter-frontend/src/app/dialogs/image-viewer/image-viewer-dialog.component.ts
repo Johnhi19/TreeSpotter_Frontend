@@ -23,6 +23,7 @@ export class ImageViewerDialogComponent {
   imageDateString: string = '';  // Add this for the input binding
   isDescriptionEdited: boolean = false;
   isDateEdited: boolean = false;
+  hasChanges: boolean = false;
 
   constructor(
     @Inject(MAT_DIALOG_DATA) public data: any,
@@ -35,6 +36,13 @@ export class ImageViewerDialogComponent {
       this.imageDate = data.datetime ? new Date(data.datetime) : null;
       this.imageDateString = this.imageDate ? this.formatDateToInput(this.imageDate) : '';
     }
+
+    this.dialogRef.backdropClick().subscribe(() => this.closeDialog());
+    this.dialogRef.keydownEvents().subscribe(event => {
+      if (event.key === 'Escape') {
+        this.closeDialog();
+      }
+    });
   }
 
   // Helper to format Date to yyyy-MM-dd string
@@ -46,14 +54,14 @@ export class ImageViewerDialogComponent {
   }
 
   closeDialog() {
-    this.dialogRef.close();
-    window.location.reload();
+    this.dialogRef.close(this.hasChanges);
   }
 
   deleteTreeImage() {
     this.apiService.deleteTreeImage(this.data.imageId).subscribe({
       next: () => {
         console.log('Image deleted successfully');
+        this.hasChanges = true;
         this.closeDialog();
       },
       error: (error) => {
@@ -77,12 +85,18 @@ export class ImageViewerDialogComponent {
   saveDescription() {
     if (!this.imageDescription) return;
 
+    if (this.imageDescription === (this.data.description ?? '')) {
+      this.toggleEditImageDescription();
+      return;
+    }
+
     const formData = new FormData();
     formData.append('newDescription', this.imageDescription);
 
     this.apiService.updateTreeImage(this.data.imageId, formData).subscribe({
       next: () => {
         console.log('Image description updated successfully');
+        this.hasChanges = true;
         this.toggleEditImageDescription();
       },
       error: (error: any) => {
@@ -102,12 +116,21 @@ export class ImageViewerDialogComponent {
       return;
     }
 
+    const originalDateString = this.data.datetime
+      ? this.formatDateToInput(new Date(this.data.datetime))
+      : '';
+    if (this.imageDateString === originalDateString) {
+      this.toggleEditImageDate();
+      return;
+    }
+
     const formData = new FormData();
     formData.append('newDatetime', dateObj.toISOString());
 
     this.apiService.updateTreeImage(this.data.imageId, formData).subscribe({
       next: () => {
         console.log('Image date updated successfully');
+        this.hasChanges = true;
         this.imageDate = dateObj;  // Update the display date
         this.toggleEditImageDate();
       },

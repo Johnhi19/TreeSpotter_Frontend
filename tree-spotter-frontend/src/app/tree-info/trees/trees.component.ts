@@ -158,11 +158,18 @@ export class TreesComponent {
       height: '90vh',
       maxWidth: '900px',
       maxHeight: '700px',
+      disableClose: true,
       data: {
         imagePath: '/api' + image.path,
         description: image.description,
         datetime: image.datetime,
         imageId: image.id
+      }
+    }).afterClosed().subscribe((hasChanges: boolean | undefined) => {
+      if (hasChanges && this.treeId) {
+        this.apiService.getTreeImages(this.treeId).subscribe((data) => {
+          this.images = data;
+        });
       }
     });
   }
